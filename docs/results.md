@@ -77,7 +77,7 @@ The model can only add points. It can't remove any, and recommended actions are 
 
 The Gmail test is the useful one. With authentication clean, the score came entirely from the lookalike link, the urgency wording, and the model's reading of the message.
 
-![Verdict on the spoofed sample](./screenshots/combine_verdict-spoofed-output.png)
+![Verdict on the spoofed sample](./screenshots/combine_verdict_spoofed_output.png)
 
 ![Verdict on a benign email](./screenshots/combine_verdict_normal_output.png)
 
