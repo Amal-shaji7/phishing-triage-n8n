@@ -1,0 +1,6 @@
+{
+  "from": "Priya Nair <priya@company.example>",
+  "subject": "Lunch on Friday?",
+  "text": "Are we still on for lunch on Friday at 1pm? Let me know.",
+  "header": {"authentication-results": "mx.google.com; spf=pass smtp.mailfrom=company.example; dkim=pass; dmarc=pass header.from=company.example"}
+}
