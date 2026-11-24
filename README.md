@@ -1,8 +1,8 @@
 # Phishing Triage Pipeline
 
-This project involves a self-hosted pipeline that triages reported emails. A rules engine is used to check for various indicators that could be found in a suspicious mail such as sender authentication, lookalike domains, links, attachments, and even wordings to pressure an individual to hurry up a task. And in order to extract such facts or indicators from the message a small local language model(LLM) is used. The code then combines both input into a verdict, a defanged alert, and also logs the email. This project uses free tools and runs in n8n with Docker Compose.
+This project involves a self-hosted pipeline that triages reported emails. A rules engine is used to check for various indicators that could be found in a suspicious email, such as sender authentication, lookalike domains, links, attachments, and even wording to pressure an individual to hurry up a task. And in order to extract such facts or indicators from the message, a small local language model(LLM) is used. The code then combines both inputs into a verdict, a defanged alert, and also logs the email. This project uses free tools and runs in n8n with Docker Compose.
 
-The model by itself never makes any sort of decisions. It only extracts facts and deterministic code convert them into points that can then indicate suspicion. Thus, the pipeline would still reach the right verdict even if the model is wrong, or unavailable, or even when being manipulated.
+The model by itself never makes any sort of decisions. It only extracts facts and deterministic code and converts them into points that can then indicate suspicion. Thus, the pipeline would still reach the right verdict even if the model is wrong, unavailable, or even being manipulated.
 
 ## What the pipeline looks like
 
@@ -22,7 +22,7 @@ flowchart TD
     H -->|no| K[No alert]
 ```
 
-The entire pipeline can be categorised into 6 parts:
+The entire pipeline can be categorized into 6 parts:
 
 
 1. **Intake.** The input of the pipeline could enter through one of two doors, emails which could arrive either through an IMAP mailbox or by a webhook that requires a secret header. This webhook would accept samples directly, including spoofed samples that Gmail might filter before it reaches the mailbox. 
@@ -30,30 +30,30 @@ The entire pipeline can be categorised into 6 parts:
 2. **Extraction.** From the email, key details are extracted which includes senders address, subject, body (capped), links, attachment names(if present), SPF, DKIM and DMARC results into a clean record for further analysis.
 
 
-3. **Rules.** This is a deterministic judgement with no use of model. The record is then scored based on various checks such as failed authentication, brand impersonation, lookalike sender and link domains, URL shorteners, IP-address links, attachments that maybe risky or with double-extensions, wordings that indicate urgency or credentials.
+3. **Rules.** This is a deterministic judgement with no use of a model. The record is then scored based on various checks such as failed authentication, brand impersonation, lookalike sender and link domains, URL shorteners, IP-address links, attachments that maybe risky or with double-extensions, wordings that indicate urgency or credentials.
 
 4.  **Model.** In this section, a locally hosted model was selected which is Llama 3.2 1B, through Ollama. The model fills four fields under a fixed JSON schema which are claimed organization, quote of pressure language used within the email, action it is requesting, and a short summary of what the email entails. The email content is delimited as an untrusted data.
 
-5. **Verdict.** The code then validates the output from the model. The claimed organisation is compared with the real sender domain, text is completely sanitised and a quote must appear within the email. Both score from the rules and points off the model in combined and a verdict is created which can be one of the three options. `Phishing` (with 8 or more combined points) or `suspicious` (between 3-8 points), or `no_strong_signals` (less that 2 points). These thresholds are first guesses and haven't been fine tuned yet. 
+5. **Verdict.** The code then validates the output from the model. The claimed organisation is compared with the real sender domain, the text is completely sanitised, and a quote must appear within the email. Both scores from the rules and points from the model are combined, and a verdict is created, which can be one of the three options. `Phishing` (with 8 or more combined points) or `suspicious` (between 3-8 points), or `no_strong_signals` (less than 2 points). These thresholds are first guesses and haven't been fine-tuned yet. 
 
-6. **Output.** Based on the verdict recommended actions are generated using code. The alerts are then generated and sent to the provided email address in plain text along with defanged links. Every decision made is logged within an n8n data table. This also includes situations where the model call fails, or alert states the unavailability of the LLM model and flags the particular email for further review. And in case of a clean email, although logged, no reports are created.
+6. **Output.** Based on the verdict, recommended actions are generated using code. The alerts are then generated and sent to the provided email address in plain text along with defanged links. Every decision made is logged within an n8n data table. This also includes situations where the model call fails, or the alert states the unavailability of the LLM model and flags the particular email for further review. And in the case of a clean email, although logged, no reports are created.
 
 
 **The full workflow.** 
 
-![Workflow canvas with both entry points, rules, model, verdict, alerting and logging](docs/screenshots/workflow-canvas-4.png)
+![Workflow canvas with both entry points, rules, model, verdict, alerting and logging](docs/screenshots/workflow-canvas-4(final).png)
 
-**The verdict on a spoofed sample.** - Each flag shows its source, model or rules, and their respective points.
+**The verdict on a spoofed sample.** - Each flag shows its source, model or rules, and its respective points.
 
-![Combine verdict output for the spoofed sample](docs/screenshots/combine_verdict-spoofed-output.png)
+![Combine verdict output for the spoofed sample](docs/screenshots/combine_verdict_spoofed_output.png)
 
 **The alert.** Plain text, defanged links, indicators, and recommended next steps generated by code.
 
-![Alert email](docs/screenshots/email_sent_to_Admin.png)
+![Alert email](docs/screenshots/email-sent-to-admin.png)
 
 **The decision log.** Every email is logged, whether or not an alert was triggered.
 
-![triage_log data table](docs/screenshots/triage-log-table.png)
+![triage_log data table](docs/screenshots/triage_log_table.png)
 
 
 
@@ -80,20 +80,20 @@ The entire pipeline can be categorised into 6 parts:
 
 - **Missed signal.* A test sample created to mimic PayPal, returned no `claimed_organization` even though the brand appeared within the subject line. Although the verdict still came out as `phishing` through the rules. 
 
-- **Injection bypass.** One of the test email which was a borderline email with clean authentication and injected instructions, completely removed the model's contribution which led to the drop of score from 3 (which was alerted) to 1 ( which wasn't alerted). The rules layer was what held the high-signal emails.
+- **Injection bypass.** One of the test emails, which was a borderline email with clean authentication and injected instructions, completely removed the model's contribution, which led to the drop of score from 3 (which was alerted) to 1 ( which wasn't alerted). The rules layer was what held the high-signal emails.
 
-- **Usage of small model.** Due to limitations of the computer used, a smaller model, ie. Llama 3.2 1B was used. With it loaded, about 1.0 GiB of memory was left within the VM. This smaller model would be weaker at judgement than larger ones, this led to false positive and missed organization results. This is also why the design doesn't let the model make any final decision. 
+- **Usage of small model.** Due to limitations of the computer used, a smaller model, ie. Llama 3.2 1B was used. With it loaded, about 1.0 GiB of memory was left within the VM. This smaller model would be weaker at judgment than larger ones; this led to false positives and missed organization results. This is also why the design doesn't let the model make any final decision. 
 
 Full results and the three design iterations are in [`docs/results.md`](docs/results.md).
 ![Control vs Injected: same email, with and without injected instructions](docs/screenshots/injection-control-vs-injected.png)
 
 ## Scope and limits
 
-- There's **no labelled evaluation set**, so no accuracy, precision, or recall figures are claimed. It was tested on hand-written samples and a small number of live emails.
+- There's **no labelled evaluation set**, so no accuracy, precision, or recall figures are claimed. It was tested on handwritten samples and a small number of live emails.
 - Thresholds and point values are untuned first guesses.
 - The model is small and CPU-only. Its weaknesses are documented rather than hidden.
 - It isn't production-ready, and it hasn't been tested at scale.
-- Model used for this project is small due to the limitation of the machine used. Larger models have not yet been compared.
+- The model used for this project is small due to the limitations of the machine used. Larger models have not yet been compared.
 
 ## Future work
 
@@ -116,7 +116,7 @@ docker compose up -d
 docker compose exec ollama ollama pull llama3.2:1b
 ```
 
-Then import `workflows/phishing-triage.json` and create the IMAP, SMTP, header-auth, and data-table credentials in n8n, and create a data table named `triage_log` with the listed comlumns. Step-by-step instructions are in [`docs/setup.md`](docs/setup.md).
+Then import `workflows/phishing-triage.json` and create the IMAP, SMTP, header-auth, and data-table credentials in n8n, and create a data table named `triage_log` with the listed columns. Step-by-step instructions are in [`docs/setup.md`](docs/setup.md).
 
 Use only emails you wrote or public samples. All sample emails here use reserved `.example` domains, and nothing in this repo is a real address.
 
